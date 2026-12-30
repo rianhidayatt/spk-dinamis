@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PilihCepat — SPK Dinamis Online (SAW)</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/spk.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>PilihCepat</span>
+        <span id="mode-badge" class="pill pill-demo">Mode Demo Lokal</span>
+      </div>
+      <div class="nav-actions">
+        <span id="user-email" class="user-email hidden"></span>
+        <button type="button" id="btn-open-auth" class="btn btn-outline hidden">Masuk / Daftar</button>
+        <button type="button" id="btn-logout" class="btn btn-outline hidden">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Proyek Saya</h2>
+        <button type="button" id="btn-new-project" class="btn btn-sm btn-primary">+ Baru</button>
+      </div>
+      <ul id="project-list" class="project-list"></ul>
+      <p class="sidebar-hint" id="sidebar-hint">
+        Saat mode demo, proyek tersimpan sementara di browser ini.
+      </p>
+    </aside>
+
+    <main class="workspace">
+      <div id="readonly-banner" class="banner banner-info hidden">
+        <span><strong>Mode Simulasi Link Publik:</strong> Anda bebas menggeser slider untuk mencoba skenario berbeda tanpa mengubah data asli pemiliknya.</span>
+        <button type="button" id="btn-exit-share" class="btn btn-sm btn-outline">Buat Proyek Sendiri</button>
+      </div>
+
+      <div id="alert-box" class="banner banner-warn hidden" role="alert"></div>
+
+      <section class="card project-header">
+        <div class="project-meta">
+          <input type="text" id="project-title" class="title-input" placeholder="Judul Keputusan (mis. Pilih Laptop Kerja)">
+          <input type="text" id="project-desc" class="desc-input" placeholder="Catatan singkat skenario keputusan...">
+        </div>
+        <div class="project-actions">
+          <span id="save-status" class="save-status">Siap</span>
+          <button type="button" id="btn-share-project" class="btn btn-outline">Bagikan Link</button>
+          <button type="button" id="btn-delete-project" class="btn btn-danger-outline">Hapus</button>
+          <button type="button" id="btn-save-project" class="btn btn-primary">Simpan</button>
+        </div>
+      </section>
+
+      <div id="share-banner" class="banner banner-success hidden">
+        <div class="share-row">
+          <span><strong>Link publik aktif:</strong></span>
+          <input type="text" id="share-url-input" readonly>
+          <button type="button" id="btn-copy-share" class="btn btn-sm btn-primary">Salin</button>
+          <button type="button" id="btn-disable-share" class="btn btn-sm btn-outline">Matikan</button>
+        </div>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="card kpi-card kpi-winner">
+          <span class="kpi-label">Peringkat #1 Saat Ini</span>
+          <strong id="winner-name" class="kpi-value">-</strong>
+          <span id="winner-score" class="kpi-sub">Skor SAW: 0.000</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Kriteria</span>
+          <strong id="kpi-criteria" class="kpi-value">0</strong>
+          <span class="kpi-sub">Bobot otomatis dinormalisasi</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Alternatif</span>
+          <strong id="kpi-alternatives" class="kpi-value">0</strong>
+          <span class="kpi-sub">Opsi dibandingkan</span>
+        </div>
+        <div class="card kpi-card">
+          <span class="kpi-label">Total Skor Slider</span>
+          <strong id="kpi-total-weight" class="kpi-value">0</strong>
+          <span class="kpi-sub">Setara 100% efektif</span>
+        </div>
+      </section>
+
+      <div class="grid-two">
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h3>1. Kriteria &amp; Slider Bobot</h3>
+              <p class="section-sub">Geser slider untuk melihat peringkat berubah seketika.</p>
+            </div>
+            <button type="button" id="btn-add-criterion" class="btn btn-sm btn-outline">+ Kriteria</button>
+          </div>
+          <div id="criteria-list" class="criteria-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h3>Hasil Peringkat (Real-Time)</h3>
+              <p class="section-sub">Warna batang menunjukkan kontribusi tiap kriteria (metode SAW).</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart-ranking"></canvas>
+          </div>
+          <div id="ranking-list" class="ranking-list"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3>2. Matriks Nilai Alternatif</h3>
+            <p class="section-sub">Masukkan angka sebenarnya (untuk tipe <em>Cost</em> wajib lebih besar dari 0).</p>
+          </div>
+          <button type="button" id="btn-add-alternative" class="btn btn-sm btn-outline">+ Alternatif</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="matrix-thead"></thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3>3. Transparansi Perhitungan (Matriks Normalisasi R)</h3>
+            <p class="section-sub">Klik tombol di kanan untuk memeriksa detail rumus SAW.</p>
+          </div>
+          <button type="button" id="toggle-detail-btn" class="btn btn-sm btn-outline">Tampilkan Detail</button>
+        </div>
+        <div id="detail-panel" class="hidden">
+          <div class="table-wrap">
+            <table>
+              <thead id="detail-thead"></thead>
+              <tbody id="detail-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Login / Daftar Supabase -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="auth-title">Masuk ke Akun Cloud</h3>
+        <button type="button" id="btn-close-auth" class="icon-btn" aria-label="Tutup">&times;</button>
+      </div>
+      <p class="section-sub">Simpan proyek ke database Supabase dan buat link berbagi publik.</p>
+      <form id="auth-form">
+        <label for="auth-email">Email</label>
+        <input type="email" id="auth-email" required placeholder="nama@email.com">
+        <label for="auth-password">Password (minimal 6 karakter)</label>
+        <input type="password" id="auth-password" required minlength="6" placeholder="••••••••">
+        <div id="auth-message" class="auth-message hidden"></div>
+        <div class="modal-actions">
+          <button type="submit" id="btn-login" class="btn btn-primary">Masuk</button>
+          <button type="button" id="btn-signup" class="btn btn-outline">Daftar Baru</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
